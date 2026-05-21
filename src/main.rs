@@ -1,23 +1,21 @@
 use std::collections::HashMap;
-
 use Operand::*;
 
 fn main() {
-    println!("Hello, world!");
-
-    // Instruction::Add(Register(1), Immediate(4)); //ADD R1, 4
-    Instruction::Add(1, Immediate(4)); //ADD R1, 4
 
     let program = vec![
-        Instruction::Move(0, Immediate(8)),
+        // Instruction::Move(0, Immediate(8)),
         Instruction::Move(1, Immediate(2)),
-        Instruction::Exit,
-        Instruction::Add(0, Register(1)),
-        Instruction::Div(0, Register(1)),
-        Instruction::Move(1, Immediate(5)),
-        Instruction::Jeq(Register(0), Register(1), 9),
-        Instruction::Mul(0, Immediate(4)),
-        Instruction::Add(0, Immediate(4)),
+        Instruction::Store(1, 100),
+        Instruction::Load(4, 100),
+        Instruction::Move(0, Register(4))
+        // Instruction::Exit,
+        // Instruction::Add(0, Register(1)),
+        // Instruction::Div(0, Register(1)),
+        // Instruction::Move(1, Immediate(5)),
+        // Instruction::Jeq(Register(0), Register(1), 9),
+        // Instruction::Mul(0, Immediate(4)),
+        // Instruction::Add(0, Immediate(4)),
         
     ];
     let mut vm = VM::new(program);
@@ -26,7 +24,7 @@ fn main() {
 }
 
 //INSTRUCTION
-//The first type represent the destination register
+//The first field represents the destination register
 #[derive(Clone, Debug)]
 pub enum Instruction {
     Add(usize, Operand),
@@ -43,16 +41,13 @@ pub enum Instruction {
     Exit,
 }
 
-// pub struct Instruction{
-//     pub opcode: Opcode,
-//     pub operands: Vec<Operand>
-// }
 
 //OPERAND
 #[derive(Clone, Debug)]
 pub enum Operand {
     Register(i16),
-    Immediate(i16), // Label() -- future for jumps
+    Immediate(i16), 
+    // Label() -- future for jumps
 }
 
 //VM
@@ -178,12 +173,32 @@ impl VM {
                 Ok(())
             }
 
+            Instruction::Load(dest, addr) => {
+                if dest >= &self.registers.len() {
+                    return Err(VMError::InvalidRegister);
+                }
+
+                let value = self.memory.get(addr).unwrap_or(&0);
+                self.registers[*dest] = *value;
+                self.pc += 1;
+                Ok(())
+            }
+
+            Instruction::Store(dest, addr) => {
+                if dest >= &self.registers.len() {
+                    return Err(VMError::InvalidRegister);
+                }
+
+                let value = self.registers[*dest];
+                self.memory.insert(*addr, value);
+                self.pc += 1;
+                Ok(())
+            }
+
             Instruction::Exit => {
                 self.pc = self.program.len();
                 Ok(())
             }
-
-            _ => Ok(()),
         }
     }
 
@@ -194,6 +209,8 @@ impl VM {
             if debug {
                 println!("PC={}: {:?}", self.pc, instruction);
                 println!("Registers: {:?}", self.registers);
+                println!("Memory: {:?}", self.memory);
+                println!();
             }
             self.execute_ix(instruction)?;
         }
@@ -207,25 +224,3 @@ pub enum VMError {
     DivisionByZero,
     InvalidProgramCounter,
 }
-
-//OPCODES
-
-//ADD
-//SUB
-//MUL
-//DIV
-
-//JMP
-//JEQ
-
-//MOV
-//MOV_IMM
-
-//LOAD
-//STORE
-
-//EXIT
-
-//CONSTRUCT INSTRUCTION
-//MOV_IMM R1, 10
-//MOV R2, R1
